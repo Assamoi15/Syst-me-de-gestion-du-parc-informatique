@@ -6,6 +6,8 @@ rôle métier (ADMINISTRATEUR, RESPONSABLE_PARC, DIRECTEUR, AGENT_BENEFICIAIRE).
 """
 
 from django.contrib import admin
+from django.db import connection
+from django.http import JsonResponse
 from django.urls import path
 from drf_spectacular.views import (
     SpectacularAPIView,
@@ -34,7 +36,19 @@ from parc.views import (
     AdminJournalAuditView
 )
 
+def health(request):
+    """Healthcheck du déploiement : 200 seulement si la base répond.
+
+    Appelé par srv-deploy après chaque bascule de version ; un échec déclenche
+    le retour automatique à la version précédente.
+    """
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT 1")
+    return JsonResponse({"status": "ok"})
+
+
 urlpatterns = [
+    path('health', health, name='health'),
     path('admin/', admin.site.urls),
 
     # Documentation OpenAPI / Swagger / Redoc.
